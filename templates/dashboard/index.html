@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block content %}
+<form method="get" class="filter-section">
+    <select name="date_filter" onchange="this.form.submit()">
+        <option value="all" {% if date_filter == 'all' %}selected{% endif %}>All Time</option>
+        <option value="7days" {% if date_filter == '7days' %}selected{% endif %}>Last 7 Days</option>
+        <option value="month" {% if date_filter == 'month' %}selected{% endif %}>This Month</option>
+        <option value="custom" {% if date_filter == 'custom' %}selected{% endif %}>Custom Range</option>
+    </select>
+    
+    {% if date_filter == 'custom' %}
+        <input type="date" name="start_date" value="{{ request.GET.start_date }}">
+        <input type="date" name="end_date" value="{{ request.GET.end_date }}">
+        <button type="submit" class="btn">Apply</button>
+    {% endif %}
+
+    <select name="category_filter">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+        {% endfor %}
+    </select>
+</form>
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Total Sales</div>
+        <div class="kpi-value">{{ total_sales }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value">₹{{ total_revenue|floatformat:2 }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Total Users</div>
+        <div class="kpi-value">{{ total_users }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Artworks Listed</div>
+        <div class="kpi-value">{{ artworks_listed }}</div>
+    </div>
+</div>
+
+<div class="charts-grid">
+    <div class="chart-card">
+        <div class="chart-header">
+            <h3>Revenue Trend</h3>
+        </div>
+        <canvas id="revenueChart" height="100"></canvas>
+    </div>
+    <div class="chart-card">
+        <div class="chart-header">
+            <h3>Sales by Category</h3>
+        </div>
+        <canvas id="categoryChart"></canvas>
+    </div>
+</div>
+
+<div class="charts-grid" style="grid-template-columns: 1fr 1fr;">
+    <div class="table-card">
+        <h3>Top 5 Best-Selling Artworks</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Artwork Name</th>
+                    <th>Units Sold</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for art in top_artworks %}
+                <tr>
+                    <td>{{ art.artwork__title }}</td>
+                    <td>{{ art.sold }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="2">No data recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="chart-card">
+        <h3>User Registration Trend</h3>
+        <canvas id="userTrendChart" height="150"></canvas>
+    </div>
+</div>
+
+<script>
+    // Revenue Chart (Line)
+    const revCtx = document.getElementById('revenueChart').getContext('2d');
+    new Chart(revCtx, {
+        type: 'line',
+        data: {
+            labels: {{ dates|safe }},
+            datasets: [{
+                label: 'Revenue',
+                data: {{ revenues|safe }},
+                borderColor: '#38bdf8',
+                backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } },
+                x: { grid: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // Category Pie Chart
+    const catCtx = document.getElementById('categoryChart').getContext('2d');
+    new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ cat_names|safe }},
+            datasets: [{
+                data: {{ cat_totals|safe }},
+                backgroundColor: ['#38bdf8', '#818cf8', '#c084fc', '#fb7185', '#fbbf24'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } }
+        }
+    });
+
+    // User Trend Chart
+    const userCtx = document.getElementById('userTrendChart').getContext('2d');
+    new Chart(userCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ user_dates|safe }},
+            datasets: [{
+                label: 'New Users',
+                data: {{ user_counts|safe }},
+                backgroundColor: '#818cf8',
+                borderRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true, grid: { display: false } },
+                x: { grid: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+</script>
+{% endblock %}
